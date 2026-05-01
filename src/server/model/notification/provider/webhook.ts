@@ -16,13 +16,23 @@ export const webhook: NotificationProvider = {
 
     const content = baseContentTokenizer.parse(message);
 
-    await axios.post(webhookUrl, {
-      notification,
-      title,
-      content,
-      raw: message,
-      payload,
-      time: dayjs().toISOString(),
-    });
+    try {
+      await axios.post(webhookUrl, {
+        notification,
+        title,
+        content,
+        raw: message,
+        payload,
+        time: dayjs().toISOString(),
+      });
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        const status = error.response?.status ?? 'unknown';
+        throw new Error(
+          `Webhook notification failed (HTTP ${status}): ${error.message}`
+        );
+      }
+      throw error;
+    }
   },
 };

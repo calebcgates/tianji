@@ -14,12 +14,22 @@ export const teams: NotificationProvider = {
 
     const text = baseContentTokenizer.parse(message);
 
-    await axios.post(teamsWebhookUrl, {
-      notification,
-      title,
-      text,
-      raw: message,
-      time: dayjs().toISOString(),
-    });
+    try {
+      await axios.post(teamsWebhookUrl, {
+        notification,
+        title,
+        text,
+        raw: message,
+        time: dayjs().toISOString(),
+      });
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        const status = error.response?.status ?? 'unknown';
+        throw new Error(
+          `Teams notification failed (HTTP ${status}): ${error.message}`
+        );
+      }
+      throw error;
+    }
   },
 };

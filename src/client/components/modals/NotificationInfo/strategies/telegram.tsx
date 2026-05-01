@@ -1,4 +1,4 @@
-import { Form, Input, Typography } from 'antd';
+import { Form, Input, Typography, message } from 'antd';
 import React from 'react';
 import { useEvent } from '../../../../hooks/useEvent';
 import axios from 'axios';
@@ -15,19 +15,39 @@ export const NotificationTelegram: React.FC = React.memo(() => {
     `https://api.telegram.org/bot${t}/getUpdates`;
 
   const handleAutoGet = useEvent(async () => {
-    const res = await axios.get(getUpdatesUrl(token));
+    try {
+      const res = await axios.get(getUpdatesUrl(token));
 
-    const update = last(get(res, ['data', 'result']));
+      const update = last(get(res, ['data', 'result']));
 
-    let chatId;
-    if (get(update, 'channel_post')) {
-      chatId = get(update, 'channel_post.chat.id');
-    } else if (get(update, 'message')) {
-      chatId = get(update, 'message.chat.id');
-    }
+      let chatId;
+      if (get(update, 'channel_post')) {
+        chatId = get(update, 'channel_post.chat.id');
+      } else if (get(update, 'message')) {
+        chatId = get(update, 'message.chat.id');
+      }
 
-    if (chatId) {
-      form.setFieldValue(['payload', 'chatId'], String(chatId));
+      if (chatId) {
+        form.setFieldValue(['payload', 'chatId'], String(chatId));
+      } else {
+        message.warning(
+          t('No chat found. Send a message to the bot first, then retry.')
+        );
+      }
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        const detail =
+          error.response?.data?.description ?? error.message;
+        message.error(
+          t('Failed to fetch chat ID: {{detail}}', { detail })
+        );
+      } else {
+        message.error(
+          t('Failed to fetch chat ID: {{detail}}', {
+            detail: error instanceof Error ? error.message : String(error),
+          })
+        );
+      }
     }
   });
 

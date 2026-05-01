@@ -20,23 +20,35 @@ export const feishu: NotificationProvider = {
     const content = markdownContentTokenizer.parse(message);
 
     // Document: https://open.larksuite.com/document/common-capabilities/message-card/message-cards-content/using-markdown-tags
-    await axios.post(webhookUrl, {
-      msg_type: 'interactive',
-      card: {
-        elements: [
-          {
-            tag: 'markdown',
-            content,
+    try {
+      await axios.post(webhookUrl, {
+        msg_type: 'interactive',
+        card: {
+          elements: [
+            {
+              tag: 'markdown',
+              content,
+            },
+          ],
+          header: {
+            title: {
+              content: title,
+              tag: 'plain_text',
+            },
+            template: 'blue',
           },
-        ],
-        header: {
-          title: {
-            content: title,
-            tag: 'plain_text',
-          },
-          template: 'blue',
         },
-      },
-    });
+      });
+    } catch (error) {
+      if (axios.isAxiosError(error)) {
+        const status = error.response?.status ?? 'unknown';
+        const detail =
+          error.response?.data?.msg ?? error.response?.data ?? error.message;
+        throw new Error(
+          `Feishu notification failed (HTTP ${status}): ${detail}`
+        );
+      }
+      throw error;
+    }
   },
 };
